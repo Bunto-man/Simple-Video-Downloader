@@ -1,0 +1,13 @@
+[package]
+name = "Simple_Video_Downloader"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+
+
+[target.'cfg(target_os = "windows")'.dependencies]
+rfd = { version = "0.14", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rfd = { version = "0.14", default-features = false, features = ["xdg-portal","async-std"] }
