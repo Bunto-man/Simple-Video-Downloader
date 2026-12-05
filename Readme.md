@@ -8,7 +8,6 @@ You will need:
 - yt-dlp (IN PATH)
 - Node.js (IN PATH)
 - probably ffmpeg
-- A specific purpose
 
 ### What is it? 
 It's a program that leeches off of yt-dlp, but solves a small issue that I had while using yt-dlp: concurrent downloads. This solves this issue for me
