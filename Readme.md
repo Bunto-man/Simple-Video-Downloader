@@ -21,11 +21,13 @@ Simply open the program, read the little instructions, and it should be alright.
 - ALWAYS uses the command      `yt-dlp --js-runtimes node "(the link you enter)"` under its hood
 - **WILL ONLY WORK FOR PUBLIC VIDEOS**
 - Does not comprimise on speed. I tried to make this program real light.
-- no gui (yet)
 
----
-### Next Plans:
+### GUI VERSION:
 
-To make a gui.
-
-Try my other programs also. I like to make these little tools.
+Should work the exact same as before except this version is likely nicer. 
+- Uses more system resources. 
+- Not optimized properly (prob)
+- has options to easily change browser cookies, upload from a cookies.txt (in yt-dlp format)
+- has options to paste links from clipboard
+- has a viewable progress bar
+- is super awesome
