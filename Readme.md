@@ -1,4 +1,4 @@
-# Simple Video Downloader
+# Simple Video Downloader || The EGUI Option
 
 **This is a real treat**
 ---

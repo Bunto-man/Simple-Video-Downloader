@@ -43,6 +43,9 @@ impl YtDlpApp {
     }
 
     fn start_downloads(&mut self, ctx: &egui::Context) {
+        // Flush finished downloads from the previous run
+        self.items
+            .retain(|item| item.status != DownloadStatus::Finished);
         for item in &mut self.items {
             if !matches!(
                 item.status,
@@ -269,11 +272,12 @@ impl eframe::App for YtDlpApp {
                                 );
                             }
                             DownloadStatus::Failed(err) => {
-                                ui.colored_label(
-                                    egui::Color32::from_rgb(220, 60, 60),
-                                    "❌ Failed (hover for details)",
-                                )
-                                .on_hover_text(err);
+                                ui.colored_label(egui::Color32::from_rgb(220, 60, 60), "❌ Failed");
+                                ui.push_id(item.id, |ui| {
+                                    ui.collapsing("Show error details", |ui| {
+                                        ui.monospace(err);
+                                    });
+                                });
                             }
                         }
                     });
