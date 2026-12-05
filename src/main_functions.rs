@@ -1,11 +1,11 @@
-use crate::{AppMsg, helpers::parse_progress};
+use crate::{AppMsg, CREATE_NO_WINDOW, helpers::parse_progress};
 use eframe::egui;
 use std::io::{BufRead, BufReader, Read};
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::Sender;
 use std::thread;
-
 pub fn run_yt_dlp_streaming(
     id: usize,
     url: &str,
@@ -16,6 +16,8 @@ pub fn run_yt_dlp_streaming(
     ctx: &egui::Context,
 ) -> Result<(), String> {
     let mut cmd = Command::new("yt-dlp");
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
     cmd.args([
         "--newline",
         "--js-runtimes",

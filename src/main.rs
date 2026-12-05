@@ -9,6 +9,8 @@ mod dashboard;
 mod helpers;
 mod main_functions;
 const CONFIG_FILE: &str = "OutPath.ini";
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 struct AppConfig {
     output_dir: PathBuf,
