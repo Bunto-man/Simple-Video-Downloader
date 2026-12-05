@@ -5,7 +5,8 @@
 ## Prereq:
 
 You will need:
-- yt-dlp
+- yt-dlp (IN PATH)
+- Node.js (IN PATH)
 - probably ffmpeg
 - A specific purpose
 
