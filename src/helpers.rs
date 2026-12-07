@@ -51,13 +51,23 @@ pub fn load_config() -> AppConfig {
 }
 
 pub fn needs_cookies(stderr: &str) -> bool {
-    //new
     let lower = stderr.to_lowercase();
     lower.contains("sign in to confirm")
         || lower.contains("cookies")
         || lower.contains("age-restricted")
         || lower.contains("private video")
         || lower.contains("members-only")
+        // Twitter / X specific triggers:
+        || lower.contains("nsfw")
+        || lower.contains("sensitive")
+        || lower.contains("not authorized")
+        || lower.contains("protected")
+        || lower.contains("guest token")
+        || lower.contains("failed to parse json")
+        || lower.contains("error(s) while querying api")
+        || lower.contains("http error 403")
+        || lower.contains("http error 429")
+        || lower.contains("no video could be found")
 }
 
 /// Extracts percentage (0.0..=1.0) from lines like: `[download]  45.2% of ...`
