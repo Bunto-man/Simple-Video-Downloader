@@ -32,6 +32,17 @@ pub fn needs_cookies(stderr: &str) -> bool {
         || lower.contains("age-restricted")
         || lower.contains("private video")
         || lower.contains("members-only")
+        // Twitter / X specific triggers:
+        || lower.contains("nsfw")
+        || lower.contains("sensitive")
+        || lower.contains("not authorized")
+        || lower.contains("protected")
+        || lower.contains("guest token")
+        || lower.contains("failed to parse json")
+        || lower.contains("error(s) while querying api")
+        || lower.contains("http error 403")
+        || lower.contains("http error 429")
+        || lower.contains("no video could be found")
 }
 
 pub fn save_config(config: &AppConfig) {
