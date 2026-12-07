@@ -1,6 +1,9 @@
-use crate::{AppMsg, CREATE_NO_WINDOW, helpers::parse_progress};
+#[cfg(windows)]
+use crate::CREATE_NO_WINDOW;
+use crate::{AppMsg, helpers::parse_progress};
 use eframe::egui;
 use std::io::{BufRead, BufReader, Read};
+#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
