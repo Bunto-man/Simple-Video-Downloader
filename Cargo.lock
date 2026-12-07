@@ -3,7 +3,7 @@
 version = 4
 
 [[package]]
-name = "Simple_Video_Downloader"
+name = "Simple_Video_DownloaderTerminal"
 version = "0.1.0"
 dependencies = [
  "rfd",
