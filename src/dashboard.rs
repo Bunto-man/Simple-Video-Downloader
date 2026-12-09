@@ -1,6 +1,6 @@
 use crate::{
     AppMsg, DownloadItem, DownloadStatus, YtDlpApp,
-    helpers::{load_config, needs_cookies, save_config},
+    helpers::{impersonate_target_for, load_config, needs_cookies, needs_impersonate, save_config},
     main_functions::run_yt_dlp_streaming,
 };
 use eframe::egui;
@@ -65,14 +65,53 @@ impl YtDlpApp {
 
             thread::spawn(move || {
                 let mut result =
-                    run_yt_dlp_streaming(id, &url, &folder, &browser, false, &tx, &ctx_clone);
+                    run_yt_dlp_streaming(id, &url, &folder, &browser, false, &[], &tx, &ctx_clone);
+
+                // Attempt 2a (Cloudflare): Retry with browser impersonation
+                let mut used_impersonate = false;
+
+                let target = impersonate_target_for(&browser);
+                let impersonate_args = [
+                    "--extractor-args",
+                    "generic:impersonate",
+                    "--impersonate",
+                    target,
+                ];
 
                 if let Err(ref err) = result {
+                    if needs_impersonate(err) {
+                        used_impersonate = true;
+                        let _ = tx.send(AppMsg::CloudFlareSpoof(id));
+                        ctx_clone.request_repaint();
+                        // No inner quotes needed—Command passes each slice element as a raw argument
+                        result = run_yt_dlp_streaming(
+                            id,
+                            &url,
+                            &folder,
+                            &browser,
+                            false,
+                            &impersonate_args,
+                            &tx,
+                            &ctx_clone,
+                        );
+                    }
+                }
+
+                // Attempt 2: Retry with browser/file cookies (keeping impersonate if Cloudflare triggered)
+                if let Err(ref err) = result {
                     if needs_cookies(err) {
+                        // fix for " if needs_cookies(err) || is_twitter_url(&url)  "
                         let _ = tx.send(AppMsg::RetryingCookies(id));
                         ctx_clone.request_repaint();
+
+                        let retry_args: &[&str] = if used_impersonate {
+                            &impersonate_args
+                        } else {
+                            &[]
+                        };
+
                         result = run_yt_dlp_streaming(
-                            id, &url, &folder, &browser, true, &tx, &ctx_clone,
+                            id, &url, &folder, &browser, true, retry_args, &tx, &ctx_clone,
                         );
                     }
                 }
@@ -102,6 +141,9 @@ impl eframe::App for YtDlpApp {
                             DownloadStatus::RetryingCookies(_) => {
                                 DownloadStatus::RetryingCookies(pct)
                             }
+                            DownloadStatus::CloudFlareSpoof(_) => {
+                                DownloadStatus::CloudFlareSpoof(pct)
+                            }
                             _ => DownloadStatus::Downloading(pct),
                         };
                     }
@@ -109,6 +151,11 @@ impl eframe::App for YtDlpApp {
                 AppMsg::RetryingCookies(id) => {
                     if let Some(item) = self.items.iter_mut().find(|i| i.id == id) {
                         item.status = DownloadStatus::RetryingCookies(0.0);
+                    }
+                }
+                AppMsg::CloudFlareSpoof(id) => {
+                    if let Some(item) = self.items.iter_mut().find(|i| i.id == id) {
+                        item.status = DownloadStatus::CloudFlareSpoof(0.0);
                     }
                 }
                 AppMsg::Finished(id) => {
@@ -165,6 +212,13 @@ impl eframe::App for YtDlpApp {
                         .clicked()
                     {
                         self.start_downloads(ctx);
+                    }
+                    if ui
+                        .add_enabled(!self.items.is_empty(), egui::Button::new("🗑 Clear"))
+                        .clicked()
+                    {
+                        self.items.clear();
+                        self.items.shrink_to_fit();
                     }
                 });
             });
@@ -260,6 +314,16 @@ impl eframe::App for YtDlpApp {
                                     egui::ProgressBar::new(*pct)
                                         .text(format!(
                                             "🍪 Retrying with cookies ({:.0}%)",
+                                            pct * 100.0
+                                        ))
+                                        .animate(true),
+                                );
+                            }
+                            DownloadStatus::CloudFlareSpoof(pct) => {
+                                ui.add(
+                                    egui::ProgressBar::new(*pct)
+                                        .text(format!(
+                                            "☁ Bypassing Cloudflare ({:.0}%)",
                                             pct * 100.0
                                         ))
                                         .animate(true),

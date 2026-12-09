@@ -21,6 +21,7 @@ enum DownloadStatus {
     Queued,
     Downloading(f32),
     RetryingCookies(f32),
+    CloudFlareSpoof(f32),
     Finished,
     Failed(String),
 }
@@ -34,6 +35,7 @@ struct DownloadItem {
 enum AppMsg {
     Progress(usize, f32),
     RetryingCookies(usize),
+    CloudFlareSpoof(usize),
     Finished(usize),
     Failed(usize, String),
 }

@@ -9,12 +9,14 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::mpsc::Sender;
 use std::thread;
+
 pub fn run_yt_dlp_streaming(
     id: usize,
     url: &str,
     folder: &PathBuf,
     browserchoice: &str,
     use_cookies: bool,
+    extra_args: &[&str],
     tx: &Sender<AppMsg>,
     ctx: &egui::Context,
 ) -> Result<(), String> {
@@ -23,11 +25,14 @@ pub fn run_yt_dlp_streaming(
     cmd.creation_flags(CREATE_NO_WINDOW);
     cmd.args([
         "--newline",
+        "--trim-filenames",
+        "100",
         "--js-runtimes",
         "node",
         "--remote-components",
         "ejs:github",
     ])
+    .args(extra_args) //the args that determine the cloudflare thing.
     .arg("-P")
     .arg(folder);
 

@@ -69,7 +69,24 @@ pub fn needs_cookies(stderr: &str) -> bool {
         || lower.contains("http error 429")
         || lower.contains("no video could be found")
 }
+pub fn needs_impersonate(stderr: &str) -> bool {
+    let lower = stderr.to_lowercase();
+    lower.contains("generic:impersonate") || lower.contains("cloudflare anti-bot")
+}
 
+pub fn impersonate_target_for(browser: &str) -> &'static str {
+    let lower = browser.to_lowercase();
+    if lower.starts_with("firefox") {
+        "firefox"
+    } else if lower.starts_with("safari") {
+        "safari"
+    } else if lower.starts_with("edge") {
+        "edge"
+    } else {
+        // Covers chrome, brave, chromium, opera, vivaldi, or a Brave/Chrome cookies.txt
+        "chrome"
+    }
+}
 /// Extracts percentage (0.0..=1.0) from lines like: `[download]  45.2% of ...`
 pub fn parse_progress(line: &str) -> Option<f32> {
     if !line.contains("[download]") || !line.contains('%') {
