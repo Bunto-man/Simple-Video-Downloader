@@ -1,9 +1,10 @@
 use crate::{
     AppMsg, DownloadItem, DownloadStatus, YtDlpApp,
+    egui::Color32,
     helpers::{impersonate_target_for, load_config, needs_cookies, needs_impersonate, save_config},
     main_functions::run_yt_dlp_streaming,
 };
-use eframe::egui;
+use eframe::egui::{self, RichText};
 use rfd::FileDialog;
 use std::path::Path;
 use std::sync::mpsc::{self};
@@ -170,13 +171,41 @@ impl eframe::App for YtDlpApp {
                 }
             }
         }
-
+        //examples:
+        // let back_button_raw = egui::RichText::new("⬅ Path Back")
+        //     .color(self.theme.text_dashboard)
+        //     .size(20.0);
+        // let back_button = egui::Button::new(back_button_raw).fill(self.theme.path_btn);
         // 2. TOP BAR: [Clipboard Paste] [Manual Link Input + Submit] ... [Start Downloads]
         egui::TopBottomPanel::top("top_bar").show(ctx, |ui| {
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                // Top Left: Paste from clipboard
-                if ui.button("📋 Paste Clipboard").clicked() {
+                //===================================================================================
+                let clipboardraw = egui::RichText::new("📋 Paste Clipboard")
+                    .color(Color32::WHITE)
+                    .size(13.0);
+                let clipboard =
+                    egui::Button::new(clipboardraw).fill(Color32::from_hex("#2d365c").unwrap());
+
+                let submitraw = egui::RichText::new("➕ Submit")
+                    .color(Color32::WHITE)
+                    .size(13.0);
+                let submit =
+                    egui::Button::new(submitraw).fill(Color32::from_hex("#2d365c").unwrap());
+
+                let downloadraw = egui::RichText::new("⬇ Start Downloads")
+                    .color(Color32::WHITE)
+                    .size(13.0);
+                let download =
+                    egui::Button::new(downloadraw).fill(Color32::from_hex("#2d365c").unwrap());
+
+                let clearraw = egui::RichText::new("🗑 Clear")
+                    .color(Color32::WHITE)
+                    .size(13.0);
+                let clear = egui::Button::new(clearraw).fill(Color32::from_hex("#2d365c").unwrap());
+
+                //==================================================================================
+                if ui.add(clipboard).clicked() {
                     if let Ok(mut clipboard) = arboard::Clipboard::new() {
                         if let Ok(text) = clipboard.get_text() {
                             self.add_links(&text);
@@ -195,7 +224,7 @@ impl eframe::App for YtDlpApp {
                 let enter_pressed =
                     response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
 
-                if ui.button("➕ Submit").clicked() || enter_pressed {
+                if ui.add(submit).clicked() || enter_pressed {
                     let input = self.url_input.clone();
                     self.add_links(&input);
                     self.url_input.clear();
@@ -207,16 +236,10 @@ impl eframe::App for YtDlpApp {
                         matches!(i.status, DownloadStatus::Queued | DownloadStatus::Failed(_))
                     });
 
-                    if ui
-                        .add_enabled(has_pending, egui::Button::new("⬇ Start Downloads"))
-                        .clicked()
-                    {
+                    if ui.add_enabled(has_pending, download).clicked() {
                         self.start_downloads(ctx);
                     }
-                    if ui
-                        .add_enabled(!self.items.is_empty(), egui::Button::new("🗑 Clear"))
-                        .clicked()
-                    {
+                    if ui.add_enabled(!self.items.is_empty(), clear).clicked() {
                         self.items.clear();
                         self.items.shrink_to_fit();
                     }
@@ -227,10 +250,21 @@ impl eframe::App for YtDlpApp {
 
         // 3. BOTTOM BAR: [Select Output Path] [Current Path] ... [Choose Browser]
         egui::TopBottomPanel::bottom("bottom_bar").show(ctx, |ui| {
+            //---------------------------------------------------
+            let outraw = egui::RichText::new("📁 Output Folder")
+                .color(Color32::WHITE)
+                .size(13.0);
+            let output = egui::Button::new(outraw).fill(Color32::from_hex("#2d365c").unwrap());
+
+            let pathtext = RichText::new(format!("Path: {}", self.config.output_dir.display()))
+                .color(Color32::WHITE)
+                .size(13.0);
+
+            // --------------------------------------------------
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 // Bottom Left: Choose output folder
-                if ui.button("📁 Output Folder").clicked() {
+                if ui.add(output).clicked() {
                     if let Some(folder) = FileDialog::new()
                         .set_directory(&self.config.output_dir)
                         .pick_folder()
@@ -242,18 +276,30 @@ impl eframe::App for YtDlpApp {
 
                 ui.separator();
 
-                // Bottom Middle: Current path display
-                ui.label(format!("Path: {}", self.config.output_dir.display()));
+                //use the pathtext custom here.
+                ui.label(pathtext);
 
                 // Bottom Right: Browser / cookies.txt selector
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    //====================================================================
                     let browser_label = if Path::new(&self.config.browser).is_file() {
                         "cookies.txt".to_string()
                     } else {
                         self.config.browser.clone()
                     };
+                    let browsertext = RichText::new(format!("🍪 Browser: {}", browser_label))
+                        .color(Color32::WHITE)
+                        .size(13.0);
+                    // let browserbutton =
+                    //     egui::Button::new(browsertext).fill(Color32::from_hex("#2d365c").unwrap());
+                    let cookfileraw = egui::RichText::new("📄 Select cookies.txt...")
+                        .color(Color32::WHITE)
+                        .size(13.0);
+                    let cookiebutton =
+                        egui::Button::new(cookfileraw).fill(Color32::from_hex("#2d365c").unwrap());
 
-                    ui.menu_button(format!("🍪 Browser: {}", browser_label), |ui| {
+                    //===================================================================
+                    ui.menu_button(browsertext, |ui| {
                         let browsers = [
                             "chrome", "firefox", "brave", "chromium", "edge", "opera", "safari",
                             "vivaldi", "whale",
@@ -266,7 +312,7 @@ impl eframe::App for YtDlpApp {
                             }
                         }
                         ui.separator();
-                        if ui.button("📄 Select cookies.txt...").clicked() {
+                        if ui.add(cookiebutton).clicked() {
                             if let Some(path) = FileDialog::new()
                                 .add_filter("Cookies File", &["txt"])
                                 .pick_file()
@@ -284,9 +330,13 @@ impl eframe::App for YtDlpApp {
 
         // 4. MIDDLE AREA: Links, live progress bars, and completion status
         egui::CentralPanel::default().show(ctx, |ui| {
+            let centertext =
+                RichText::new("No links queued yet. Paste from clipboard or enter a URL above.")
+                    .color(Color32::WHITE)
+                    .size(13.0);
             if self.items.is_empty() {
                 ui.centered_and_justified(|ui| {
-                    ui.label("No links queued yet. Paste from clipboard or enter a URL above.");
+                    ui.label(centertext);
                 });
                 return;
             }
