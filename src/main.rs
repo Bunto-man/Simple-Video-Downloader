@@ -1,51 +1,63 @@
-//use rfd::FileDialog;
-//should hardly use anything tbh
-use std::{
-    ////env, fs,
-    //io::{self, Write},
-    path::PathBuf,
-    // process::{Command, Output},
-    //thread,
-};
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+//this is the egui version
+use eframe::egui;
+use std::path::PathBuf;
+use std::sync::mpsc::{Receiver, Sender};
+
+mod dashboard;
 mod helpers;
 mod main_functions;
 const CONFIG_FILE: &str = "OutPath.ini";
+#[cfg(windows)]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 struct AppConfig {
     output_dir: PathBuf,
     browser: String,
 }
+#[derive(Clone, PartialEq)]
+enum DownloadStatus {
+    Queued,
+    Downloading(f32),
+    RetryingCookies(f32),
+    CloudFlareSpoof(f32),
+    Finished,
+    Failed(String),
+}
 
-fn main() {
-    let mut links: Vec<String> = Vec::new();
-    let mut config: AppConfig = helpers::load_config();
+struct DownloadItem {
+    id: usize,
+    url: String,
+    status: DownloadStatus,
+}
 
-    loop {
-        println!("\n========================================");
-        println!("yt-dlp Concurrent Downloader");
-        println!("Output Folder: {}", config.output_dir.display());
-        println!("Browser:       {}", config.browser);
-        println!("Queued Links:  {}", links.len());
-        println!("========================================");
-        println!("[1] Paste Mode (Add links)");
-        println!("[2] Download Mode (Start concurrent downloads)");
-        println!("[3] Choose Output Folder");
-        println!("[4] Choose Browser");
-        println!("[5] Clear Queue");
-        println!("[6] Quit");
+enum AppMsg {
+    Progress(usize, f32),
+    RetryingCookies(usize),
+    CloudFlareSpoof(usize),
+    Finished(usize),
+    Failed(usize, String),
+}
 
-        match helpers::read_line("\nSelect an option: ").as_str() {
-            "1" => main_functions::paste_mode(&mut links),
-            "2" => main_functions::download_mode(&mut links, &config),
-            "3" => helpers::choose_output_dir(&mut config),
-            "4" => helpers::choose_browser(&mut config),
-            "5" => {
-                links.clear();
-                println!("Queue cleared.");
-            }
-            "6" | "q" | "quit" => break,
-            _ => println!("Invalid option. Please enter 1–6."),
-        }
-    }
+struct YtDlpApp {
+    config: AppConfig,
+    url_input: String,
+    items: Vec<DownloadItem>,
+    next_id: usize,
+    tx: Sender<AppMsg>,
+    rx: Receiver<AppMsg>,
+}
+
+fn main() -> eframe::Result<()> {
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default().with_inner_size([820.0, 500.0]),
+        ..Default::default()
+    };
+
+    eframe::run_native(
+        "yt-dlp Concurrent Downloader",
+        options,
+        Box::new(|_cc| Ok(Box::new(YtDlpApp::default()))),
+    )
 }
