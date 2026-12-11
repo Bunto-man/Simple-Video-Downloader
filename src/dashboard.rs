@@ -57,6 +57,10 @@ impl YtDlpApp {
 
             item.status = DownloadStatus::Downloading(0.0);
 
+            //collect the basic data that will be needed to hold the function.
+            //should the first test be killed off?
+            // Why would YT throttle the upload?
+
             let id = item.id;
             let url = item.url.clone();
             let folder = self.config.output_dir.clone();
